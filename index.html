@@ -1,0 +1,1670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>FIBTRACER — Fibonacci Retracement Analyser</title>
+<link rel="icon" href="data:,"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root {
+  --gold:#d97706;--gold-dark:#92400e;--gold-light:#f59e0b;--gold-faint:rgba(217,119,6,0.06);
+  --bg:#4A90E2;--bg2:rgba(254,252,232,0.94);--bg3:#E6E6FA;--bg4:#ffe625;
+  --border:rgba(234,179,8,0.2);--border2:rgba(204, 245, 0, 0.4);
+  --text:#0f172a;--text2:#334155;--text3:#64748b;
+  --green:#059669;--red:#dc2626;--blue:#2563eb;
+  --radius:8px;--radius-lg:12px;
+}
+
+body {
+  /* Use a dark background */
+  background: linear-gradient(rgba(15, 23, 42, 0.70), rgba(15, 23, 42, 0.85)), url('/background.png') no-repeat center center fixed;
+  background-size: cover;
+  color: var(--text);
+  font-family: 'Courier New', monospace;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: .25; /* Slightly reduced grid opacity for better visual balance with the wallpaper */
+}
+
+header{position:sticky;top:0;z-index:100;background:rgba(254,252,232,0.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-icon{width:40px;height:40px;background:linear-gradient(135deg,var(--gold),var(--gold-dark));border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#fefce8;box-shadow:0 0 20px rgba(37, 230, 98, 0.2)}
+.logo-text{font-size:20px;font-weight:700;letter-spacing:5px;color:var(--gold)}
+.logo-sub{font-size:9px;color:var(--text3);letter-spacing:2px;margin-top:2px}
+.powered{font-size:9px;color:var(--text3);text-align:right;line-height:1.9}
+.powered span{color:var(--green)}
+ 
+main{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:24px 20px}
+ 
+#screen-upload{max-width:580px;margin:40px auto 0}
+.hero{text-align:center;margin-bottom:30px}
+.hero-icon{font-size:48px;margin-bottom:12px}
+.hero h1{font-size:24px;font-weight:700;color:#E6E6FA;letter-spacing:2px;margin-bottom:8px}
+.hero p{font-size:14px;color:#E0FFFF;line-height:1.8}
+.dz{border:2px dashed rgba(234,179,8,0.4);border-radius:var(--radius-lg);padding:44px 28px;text-align:center;cursor:pointer;background:var(--bg2);transition:all .25s}
+.dz:hover,.dz.drag{border-color:var(--gold);background:var(--gold-faint);box-shadow:0 0 40px rgba(234,179,8,0.15)}
+.dz-icon{font-size:38px;margin-bottom:12px}
+.dz-title{font-size:15px;color:var(--text2);margin-bottom:5px}
+.dz-sub{font-size:12px;color:var(--text3)}
+.dz-btn{display:inline-block;background:linear-gradient(135deg,var(--gold),var(--gold-dark));color:#ffffff;font-weight:700;padding:10px 26px;border-radius:var(--radius);font-size:14px;letter-spacing:1.5px;margin-top:16px;cursor:pointer}
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}
+.feat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 12px;text-align:center}
+.feat-icon{font-size:24px;margin-bottom:8px}
+.feat-title{font-size:14px;font-weight:700;color:var(--gold-dark);letter-spacing:1px;margin-bottom:4px}
+.feat-desc{font-size:10px;color:var(--text3)}
+ 
+#screen-analysis{display:none}
+.toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px}
+.tl{display:flex;align-items:center;gap:10px}
+.cname{font-size:13px;color:var(--text2)}
+.tbadge{font-size:10px;padding:3px 10px;border-radius:12px;font-weight:700;letter-spacing:.5px;display:none}
+.tup{background:rgba(5,150,105,0.15);color:var(--green);border:1px solid rgba(5,150,105,0.3)}
+.tdn{background:rgba(220,38,38,0.1);color:var(--red);border:1px solid rgba(220,38,38,0.25)}
+.tsd{background:rgba(217,119,6,0.1);color:var(--gold);border:1px solid rgba(217,119,6,0.25)}
+.tr{display:flex;gap:8px}
+.btn{padding:6px 16px;border-radius:var(--radius);font-size:11px;cursor:pointer;font-family:'Courier New',monospace;border:1px solid var(--border);background:var(--bg2);color:var(--text2);transition:all .15s;letter-spacing:.5px}
+.btn:hover{background:var(--bg3)}
+.btn-p{background:linear-gradient(135deg,var(--gold),var(--gold-dark));border-color:transparent;color:#ffffff;font-weight:700}
+.btn-p:hover{opacity:.9}
+.btn-p:disabled{opacity:.4;cursor:not-allowed}
+ 
+.cwrap{position:relative;background:#000;border-radius:var(--radius-lg);border:1px solid var(--border);overflow:hidden;margin-bottom:16px}
+#chart-canvas{width:100%;display:block}
+#ldo{position:absolute;inset:0;background:rgba(254,252,232,0.94);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:10}
+.spin-phi{font-size:52px;color:var(--gold);animation:sp 3s linear infinite;display:inline-block}
+@keyframes sp{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.ld-lbl{font-size:12px;color:var(--gold-dark);letter-spacing:3px}
+.ld-steps{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.ld-step{font-size:9px;color:var(--text2);padding:3px 10px;border:1px solid var(--border);border-radius:12px;background:var(--bg2)}
+ 
+#cta-area{text-align:center;padding:18px;background:var(--bg2);border-radius:var(--radius-lg);border:1px solid var(--border)}
+.cta-sub{font-size:12px;color:var(--text2);margin-bottom:14px}
+#err-msg{display:none;margin-top:12px;padding:12px 16px;background:rgba(220,38,38,0.1);border:1px solid rgba(220,38,38,0.25);border-radius:var(--radius);color:var(--red);font-size:11px;line-height:1.7}
+ 
+#results-section{display:none}
+.rec-card{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-radius:var(--radius-lg);border:1px solid;margin-bottom:14px}
+.rl{font-size:9px;color:var(--text3);letter-spacing:2px;margin-bottom:5px}
+.rv{font-size:26px;font-weight:700;letter-spacing:3px}
+.pl{font-size:9px;color:var(--text3);letter-spacing:1px;margin-bottom:4px}
+.pv{font-size:20px;font-weight:700;color:var(--text)}
+.ptf{font-size:10px;color:var(--text3);margin-top:3px}
+ 
+.tabs{display:flex;gap:5px;margin-bottom:12px}
+.tab-btn{flex:1;padding:8px 4px;font-size:11px;cursor:pointer;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg2);color:var(--text2);font-family:'Courier New',monospace;transition:all .15s}
+.tab-btn.act{background:var(--bg3);border-color:var(--gold);color:var(--gold-dark);font-weight:700}
+.tc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px}
+.tp{display:none}.tp.act{display:block}
+ 
+.sc{border-radius:var(--radius);border:1px solid;padding:14px;margin-bottom:10px}
+.sl{font-size:16px;letter-spacing:2px;margin-bottom:9px;font-weight:700}
+.pr{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.pp{font-size:13px;color:var(--text2)}
+.pval{font-size:16px;font-weight:700}
+.pn{font-size:14px;line-height:1.6;margin-top:8px;padding:7px 9px;border-radius:6px}
+.cbadge{display:inline-block;font-size:9px;padding:2px 9px;border-radius:10px;margin-top:7px}
+ 
+.fr{display:flex;align-items:center;justify-content:space-between;padding:8px 11px;margin-bottom:4px;border-radius:var(--radius);border:1px solid var(--border);border-left:3px solid}
+.fb{display:flex;align-items:center;gap:6px}
+.fl{font-size:11px;min-width:52px}
+.mb{font-size:8px;padding:1px 7px;border-radius:8px}
+.fp{font-size:13px;font-weight:700;color:var(--text)}
+ 
+.src{padding:11px 13px;border-radius:var(--radius);border:1px solid;margin-bottom:7px}
+.srt{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.srty{font-size:9px;font-weight:700;letter-spacing:1px}
+.srs{font-size:8px;padding:1px 7px;border-radius:8px}
+.srb{display:flex;justify-content:space-between;align-items:center}
+.srtf{font-size:11px;color:var(--text2)}
+.srp{font-size:15px;font-weight:700;color:var(--text)}
+ 
+.nb{padding:12px 13px;border-radius:var(--radius);margin-bottom:9px}
+.nbl{font-size:9px;letter-spacing:2px;margin-bottom:6px;font-weight:700}
+.nbt{font-size:11px;line-height:1.75}
+.swing-info{font-size:10px;color:var(--text2);margin-bottom:12px;padding:9px 12px;background:var(--bg3);border-radius:var(--radius);border:1px solid var(--border);line-height:1.8}
+.disc{margin-top:12px;padding:9px 12px;border-radius:var(--radius);background:var(--bg3);border:1px solid var(--border);font-size:9px;color:var(--text3);line-height:1.6}
+ 
+#compress-info{font-size:9px;color:var(--text3);text-align:right;margin-bottom:6px;display:none}
+ 
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+@media(max-width:600px){.feat-grid{grid-template-columns:1fr 1fr}.tabs{flex-wrap:wrap}.tab-btn{flex:1 1 40%}main{padding:16px 14px}}
+
+/* --- FOOTER STYLING --- */
+footer {
+  background: rgba(15, 23, 42, 0.96);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border);
+  padding: 20px 24px;
+  font-size: 11px;
+  color: var(--text3);
+}
+.footer-wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.footer-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.footer-title {
+  font-weight: 700;
+  color: var(--gold);
+  letter-spacing: 2px;
+}
+.footer-right {
+  text-align: right;
+  line-height: 1.6;
+}
+@media(max-width: 600px) {
+  .footer-wrap {
+    flex-direction: column;
+    text-align: center;
+  }
+  .footer-right {
+    text-align: center;
+  }
+}
+
+/* --- AUTH UI STYLING --- */
+.auth-page-wrapper {
+  position: fixed;
+  inset: 0;
+  background: url('/background-login.png') center/cover no-repeat;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.auth-box {
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 40px 30px;
+  width: 100%;
+  max-width: 400px;
+  text-align: center;
+  box-shadow: 0 0 40px rgba(0,0,0,0.5);
+  color: #fff;
+  transition: opacity 0.3s ease;
+}
+.auth-box h2 {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--gold);
+  margin-bottom: 8px;
+  letter-spacing: 2px;
+}
+.auth-subtitle {
+  font-size: 12px;
+  color: var(--text3);
+  margin-bottom: 24px;
+}
+.auth-input {
+  width: 100%;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: var(--radius);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+}
+.auth-input:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+.auth-btn {
+  width: 100%;
+  padding: 12px;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  color: #fff;
+  font-weight: 700;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  letter-spacing: 1px;
+  font-family: inherit;
+  font-size: 14px;
+  margin-bottom: 12px;
+  transition: opacity 0.2s;
+}
+.auth-btn:hover {
+  opacity: 0.9;
+}
+.auth-link {
+  color: var(--gold);
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 12px;
+}
+.auth-link:hover {
+  color: #fff;
+}
+.auth-err {
+  color: #ef4444;
+  font-size: 12px;
+  margin-bottom: 16px;
+  min-height: 14px;
+}
+
+</style>
+</head>
+<body>
+ 
+<!-- LOGIN VIEW -->
+<div id="login-wrapper" class="auth-page-wrapper">
+  <div class="auth-box">
+    <div style="font-size:32px; font-weight:700; color:var(--gold); margin-bottom:16px;">φ</div>
+    <h2>WELCOME BACK</h2>
+    <div class="auth-subtitle">Login to FIBTRACER</div>
+    <div id="login-err" class="auth-err"></div>
+    <form id="login-form" onsubmit="return false;">
+      <input type="email" id="login-email" class="auth-input" placeholder="Email Address" required />
+      <div style="position: relative; margin-bottom: 16px;">
+        <input type="password" id="login-pass" class="auth-input" placeholder="Password" required style="margin-bottom: 0; padding-right: 40px;" />
+        <span onclick="togglePw('login-pass', this)" style="position: absolute; right: 12px; top: 12px; cursor: pointer; color: #94a3b8; user-select: none;">👁️</span>
+      </div>
+      <button type="submit" class="auth-btn" id="btn-login">LOGIN</button>
+      <div style="margin-top: 12px; font-size: 12px; color: #fff;">
+        <span class="auth-link" id="link-to-forgot">Forgot Password?</span>
+      </div>
+      <div style="margin-top: 12px; font-size: 12px; color: #fff;">
+        Don't have an account? <span class="auth-link" id="link-to-signup">Create one</span>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- SIGNUP VIEW -->
+<div id="signup-wrapper" class="auth-page-wrapper" style="display:none;">
+  <div class="auth-box">
+    <div style="font-size:32px; font-weight:700; color:var(--gold); margin-bottom:16px;">φ</div>
+    <h2>CREATE ACCOUNT</h2>
+    <div class="auth-subtitle">Join FIBTRACER today</div>
+    <div id="signup-err" class="auth-err"></div>
+    <form id="signup-form" onsubmit="return false;">
+      <input type="text" id="signup-user" class="auth-input" placeholder="User ID / Full Name" required />
+      <input type="email" id="signup-email" class="auth-input" placeholder="Email Address" required />
+      <div style="position: relative; margin-bottom: 16px;">
+        <input type="password" id="signup-pass" class="auth-input" placeholder="Password" required style="margin-bottom: 0; padding-right: 40px;" />
+        <span onclick="togglePw('signup-pass', this)" style="position: absolute; right: 12px; top: 12px; cursor: pointer; color: #94a3b8; user-select: none;">👁️</span>
+      </div>
+      <input type="text" id="signup-sq" class="auth-input" placeholder="Custom Security Question" required title="Example: What is the name of my first pet?" />
+      <input type="text" id="signup-sa" class="auth-input" placeholder="Security Answer" required />
+      <button type="submit" class="auth-btn" id="btn-signup">CREATE ACCOUNT</button>
+      <div style="margin-top: 24px; font-size: 12px; color: #fff;">
+        Already have an account? <span class="auth-link" id="link-to-login">Log in</span>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- FORGOT PASSWORD VIEW -->
+<div id="forgot-wrapper" class="auth-page-wrapper" style="display:none;">
+  <div class="auth-box">
+    <div style="font-size:32px; font-weight:700; color:var(--gold); margin-bottom:16px;">φ</div>
+    <h2>RESET PASSWORD</h2>
+    <div class="auth-subtitle">Recover your account</div>
+    <div id="forgot-err" class="auth-err"></div>
+    
+    <!-- Step 1: Request Security Question -->
+    <form id="forgot-step1" onsubmit="return false;">
+      <input type="email" id="forgot-email" class="auth-input" placeholder="Email Address" required />
+      <button type="submit" class="auth-btn" id="btn-forgot-get-q">GET SECURITY QUESTION</button>
+    </form>
+    
+    <!-- Step 2: Answer & Reset -->
+    <form id="forgot-step2" onsubmit="return false;" style="display:none;">
+      <div id="forgot-question-display" style="font-size: 14px; margin-bottom: 12px; color: var(--gold); border-bottom: 1px dashed rgba(255,255,255,0.1); padding-bottom: 8px;"></div>
+      <input type="text" id="forgot-answer" class="auth-input" placeholder="Security Answer" required />
+      <div style="position: relative; margin-bottom: 16px;">
+        <input type="password" id="forgot-new-pass" class="auth-input" placeholder="New Password" required style="margin-bottom: 0; padding-right: 40px;" />
+        <span onclick="togglePw('forgot-new-pass', this)" style="position: absolute; right: 12px; top: 12px; cursor: pointer; color: #94a3b8; user-select: none;">👁️</span>
+      </div>
+      <button type="submit" class="auth-btn" id="btn-forgot-reset">RESET PASSWORD</button>
+    </form>
+    
+    <div style="margin-top: 24px; font-size: 12px; color: #fff;">
+      Remembered it? <span class="auth-link" id="link-to-login-from-forgot">Log in</span>
+    </div>
+  </div>
+</div>
+
+<div id="app-wrapper" style="display:none;">
+<header>
+  <div class="logo">
+    <div class="logo-icon">φ</div>
+    <div>
+      <div class="logo-text">FIBTRACER</div>
+      <div class="logo-sub">FIBONACCI RETRACEMENT ANALYSER &nbsp;·&nbsp; NSE INDIA</div>
+    </div>
+  </div>
+  <div class="powered" style="display:flex; flex-direction:column; align-items:flex-end;">
+    <div>Powered by FIBTRACER & Co.</div>
+    <div><span>● </span><span id="active-username">Ready</span> <a href="#" id="history-link" style="color:var(--text3); margin-left:8px; text-decoration:underline; font-size:10px; display:none;">History</a> <a href="#" id="admin-link" style="color:#f59e0b; margin-left:8px; text-decoration:underline; font-size:10px; display:none;">Admin</a> <a href="#" id="logout-link" style="color:var(--text3); margin-left:8px; text-decoration:underline; font-size:10px; display:none;">Logout</a></div>
+  </div>
+</header>
+ 
+
+<main>
+
+  <div id="screen-history" style="display:none;">
+    <div class="toolbar" style="margin-bottom: 20px;">
+      <button class="btn btn-sec" id="btn-history-back">❮ BACK TO DASHBOARD</button>
+      <button class="btn btn-p" id="btn-history-compare" style="margin-left: 10px; font-size: 11px; padding: 6px 12px;">📊 COMPARE CHARTS</button>
+      <div style="font-weight: 700; color: #fff; letter-spacing: 1px;">YOUR HISTORY</div>
+    </div>
+    <div id="compare-instructions" style="display:none; color: var(--gold); margin-bottom: 15px; font-size: 13px; background: rgba(245,158,11,0.1); padding: 10px; border-radius: var(--radius); border: 1px solid var(--gold);">
+      Select 2 charts below to compare. (<span id="compare-count">0</span>/2) 
+      <button id="btn-cancel-compare" style="background: none; border: none; color: #ef4444; cursor: pointer; text-decoration: underline; margin-left: 10px;">Cancel</button>
+    </div>
+    <div id="history-list" style="display: flex; flex-direction: column; gap: 20px;">
+    </div>
+  </div>
+
+  <div id="screen-compare" style="display:none;">
+    <div class="toolbar" style="margin-bottom: 20px;">
+      <button class="btn btn-sec" id="btn-compare-back">❮ BACK TO HISTORY</button>
+      <div style="font-weight: 700; color: #fff; letter-spacing: 1px;">COMPARE ANALYSIS</div>
+    </div>
+    <div style="display: flex; gap: 20px; overflow-x: auto; padding-bottom: 20px;" id="compare-panes-container">
+      <div id="compare-pane-1" style="flex: 1; min-width: 400px; background: rgba(30,41,59,0.5); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px;"></div>
+      <div id="compare-pane-2" style="flex: 1; min-width: 400px; background: rgba(30,41,59,0.5); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px;"></div>
+    </div>
+  </div>
+
+  <div id="screen-admin" style="display:none;">
+    <div class="toolbar" style="margin-bottom: 20px;">
+      <button class="btn btn-sec" id="btn-admin-back">❮ BACK TO DASHBOARD</button>
+      <div style="font-weight: 700; color: #f59e0b; letter-spacing: 1px;">ADMIN DASHBOARD</div>
+    </div>
+    <div style="background: rgba(30,41,59,0.5); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px;">
+      <h3 style="color:#fff; margin-bottom: 16px;">Registered User Credentials</h3>
+      <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; color: #cbd5e1; font-size: 14px; text-align: left;">
+          <thead>
+            <tr style="border-bottom: 1px solid #334155;">
+              <th style="padding: 12px 8px;">ID</th>
+              <th style="padding: 12px 8px;">Username</th>
+              <th style="padding: 12px 8px;">Email Address</th>
+              <th style="padding: 12px 8px;">Password Hash</th>
+              <th style="padding: 12px 8px;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="admin-users-tbody">
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+ 
+  <div id="screen-upload">
+    <div class="hero">
+      <div class="hero-icon">📈</div>
+      <h1>Upload Your Stock Chart</h1>
+      <p>Screenshot from TradingView, Zerodha Kite, NSE, or any platform.<br>
+      FIBTRACER applies Fibonacci Retracement analysis with Gemini AI vision.</p>
+    </div>
+    <div class="dz" id="dz">
+      <div class="dz-icon">🖼️</div>
+      <div class="dz-title">Drag &amp; drop your chart screenshot here</div>
+      <div class="dz-sub">PNG &nbsp;·&nbsp; JPG &nbsp;·&nbsp; WebP &nbsp;·&nbsp; Auto-compressed before sending</div>
+      <div class="dz-btn">SELECT CHART IMAGE</div>
+    </div>
+    <div class="feat-grid">
+      <div class="feat-card"><div class="feat-icon">📐</div><div class="feat-title">FIB LEVELS</div><div class="feat-desc">23.6 · 38.2 · 50 · 61.8 · 78.6%</div></div>
+      <div class="feat-card"><div class="feat-icon">🎯</div><div class="feat-title">TRADE SETUP</div><div class="feat-desc">Buy Zone · Targets · Stop Loss</div></div>
+      <div class="feat-card"><div class="feat-icon">🔲</div><div class="feat-title">S&amp;R ZONES</div><div class="feat-desc">Monthly · Weekly · Daily</div></div>
+      <div class="feat-card"><div class="feat-icon">📊</div><div class="feat-title">CHART OVERLAY</div><div class="feat-desc">Fibonacci drawn on your chart</div></div>
+      <div class="feat-card"><div class="feat-icon">⏱️</div><div class="feat-title">HOLD LEVEL</div><div class="feat-desc">When to hold · When to exit</div></div>
+      <div class="feat-card"><div class="feat-icon">📋</div><div class="feat-title">AI ANALYSIS</div><div class="feat-desc">Character · Confluence · Summary</div></div>
+    </div>
+    <input id="fi" type="file" accept="image/*" style="display:none"/>
+  </div>
+ 
+  <div id="screen-analysis">
+    <div class="toolbar">
+      <div class="tl">
+        <span class="cname" id="cname">Chart</span>
+        <span class="tbadge" id="tbadge"></span>
+      </div>
+      <div class="tr">
+        <button class="btn" onclick="resetApp()">↩ New Chart</button>
+        <button class="btn btn-p" id="abtn" onclick="analyzeChart()">⚡ Analyse</button>
+      </div>
+    </div>
+ 
+    <div id="compress-info"></div>
+ 
+    <div class="cwrap">
+      <canvas id="chart-canvas"></canvas>
+      <div id="ldo">
+        <span class="spin-phi">φ</span>
+        <div class="ld-lbl" id="ld-lbl">COMPRESSING IMAGE</div>
+        <div class="ld-steps">
+          <span class="ld-step">Compressing</span>
+          <span class="ld-step">Trend Detection</span>
+          <span class="ld-step">Swing Points</span>
+          <span class="ld-step">Fib Levels</span>
+          <span class="ld-step">S&amp;R Mapping</span>
+          <span class="ld-step">Trade Setup</span>
+        </div>
+      </div>
+    </div>
+ 
+    <div id="cta-area">
+      <div class="cta-sub">Chart loaded. Click below to begin Fibonacci Retracement analysis.</div>
+      <button class="btn btn-p" style="padding:12px 40px;font-size:13px;letter-spacing:2px" onclick="analyzeChart()">
+        ⚡ START FIBONACCI ANALYSIS
+      </button>
+    </div>
+ 
+    <div id="err-msg"></div>
+ 
+    <div id="results-section">
+      <div class="rec-card" id="rec-card">
+        <div>
+          <div class="rl">AI RECOMMENDATION</div>
+          <div class="rv" id="rec-val"></div>
+        </div>
+        <div style="text-align:right">
+          <div class="pl">CURRENT PRICE</div>
+          <div class="pv" id="cur-price"></div>
+          <div class="ptf" id="stf"></div>
+        </div>
+      </div>
+ 
+      <div class="tabs">
+        <button class="tab-btn act" data-tab="setup" onclick="switchTab('setup')">🎯 Trade Setup</button>
+        <button class="tab-btn" data-tab="fib"   onclick="switchTab('fib')">📐 Fib Levels</button>
+        <button class="tab-btn" data-tab="sr"    onclick="switchTab('sr')">🔲 S&amp;R Zones</button>
+        <button class="tab-btn" data-tab="note"  onclick="switchTab('note')">📋 Analysis</button>
+      </div>
+ 
+      <div class="tc">
+        <div id="tab-setup" class="tp act"></div>
+        <div id="tab-fib"   class="tp"></div>
+        <div id="tab-sr"    class="tp"></div>
+        <div id="tab-note"  class="tp"></div>
+      </div>
+ 
+      <div class="disc">
+        ⚠ DISCLAIMER: FIBTRACER is for educational purposes only. Not financial advice.
+        Consult a SEBI-registered advisor before making any investment decisions.
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="footer-wrap">
+    <div class="footer-left">
+      <div class="footer-title">φ FIBTRACER</div>
+      <div>Fibonacci Retracement Analyser &middot; NSE India</div>
+    </div>
+    <div class="footer-right">
+      <div>&copy; 2026 FIBTRACER. All rights reserved.</div>
+      <div>Designed for Indian Stock Market Traders</div>
+    </div>
+  </div>
+</footer>
+</div>
+
+<script>
+const FC = {
+  '0%':'#64748b','23.6%':'#3b82f6','38.2%':'#10b981',
+  '50%':'#f59e0b','61.8%':'#d97706','78.6%':'#ef4444','100%':'#64748b'
+};
+ 
+const PROMPT = `You are an expert Indian NSE stock market technical analyst specializing in Fibonacci Retracement as taught by Kishore of Trader's Circle.
+ 
+Analyze this stock chart image carefully and apply this exact methodology:
+ 
+RULES (follow every rule strictly):
+1. Determine the dominant, most recent visible trend: UPTREND, DOWNTREND, or SIDEWAYS.
+2. SIDEWAYS → tradable:false — Fibonacci does NOT work in sideways markets.
+3. Identify the most recent COMPLETED swing move. DO NOT simply use the maximum and minimum numbers of the vertical y-axis scale. Look at the actual candle wicks and bodies to find the real peaks and troughs.
+4. UPTREND: A = local swing LOW (start of move), B = local swing HIGH (end of move). Correction goes down from B toward A.
+5. DOWNTREND: A = local swing HIGH (start of move), B = local swing LOW (end of move). Retracement goes up from B toward A.
+6. The swing points A and B must reflect the actual candle wicks on the chart, not estimated rounded numbers from the empty axis grid boundaries.
+7. FOR yBox and Price Projection: To ensure absolute mathematical accuracy, you MUST provide a "priceAxisRef" object. Identify two clearly visible price labels printed on the Y-axis (left or right side): one near the top ("top") and one near the bottom ("bottom"). Provide their exact printed price values and their exact bounding box in the format "[ymin, xmin, ymax, xmax]" where coordinates are 0-1000.
+The system will use the center of this bounding box as a scale to automatically plot the exact Y coordinates for A, B, and all Fibonacci lines!
+8. Apply levels: 23.6%, 38.2%, 50%, 61.8% (Golden Ratio), 78.6%.
+9. BUY ZONE = 38.2% to 50% range, especially when confluent with S&R.
+10. STOP LOSS = below 61.8% level (for Uptrends) or above 61.8% level (for Downtrends).
+11. Combine with Monthly/Weekly/Daily Support & Resistance for accuracy.
+12. Estimate the number of candles/bars in the swing move from A to B. Return this as "swingDurationBars" in the JSON root (e.g. 25, 35, 45).
+ 
+Return ONLY valid raw JSON (no markdown, no backticks, no extra text):
+{"trend":"UPTREND","tradable":true,"stockInfo":{"name":"STOCK NAME","timeframe":"1D","currentPrice":108.3},"priceAxisRef":{"top":{"price":120,"yBox":[100,900,120,950]},"bottom":{"price":80,"yBox":[900,900,920,950]}},"swingPoints":{"A":{"label":"Swing Low","price":89,"yPercent":85},"B":{"label":"Swing High","price":117,"yPercent":45}},"swingDurationBars":35,"fibLevels":[{"level":"0%","price":117,"yPercent":45},{"level":"23.6%","price":110.39,"yPercent":54.4},{"level":"38.2%","price":106.3,"yPercent":60.2},{"level":"50%","price":103,"yPercent":65},{"level":"61.8%","price":99.7,"yPercent":69.8},{"level":"78.6%","price":95,"yPercent":76.5},{"level":"100%","price":89,"yPercent":85}],"tradeSetup":{"buyZone":{"from":103,"to":106.3,"confidence":"HIGH","reason":"Confluence of 38.2% to 50% retracement with local daily support zone."},"stopLoss":{"price":98.2,"reason":"Placed below the 61.8% Fibonacci support level."},"targets":[{"label":"Target 1","price":117,"gain":"+8%","expectedTimePeriod":"8-12 trading days"},{"label":"Target 2","price":125.1,"gain":"+15%","expectedTimePeriod":"15-20 trading days"}],"holdUntil":{"price":103,"condition":"Hold as long as price remains above 50% retracement level at 103."}},"supportResistance":[{"type":"SUPPORT","price":89,"strength":"STRONG","timeframe":"Daily","yPercent":85},{"type":"RESISTANCE","price":117,"strength":"MEDIUM","timeframe":"Daily","yPercent":45}],"analysis":{"character":"Stock cleared a previous consolidation and is now pullback-testing the breakout zone.","confluence":"The current price is at 108.31, hovering just above the 38.2% support at 106.30.","recommendation":"BUY","summary":"Stock is currently in a healthy pullback towards the 38.2% Fibonacci support at 106.30. Consider accumulation in the Buy Zone with a tight stop below the 61.8% level."}}`;
+ 
+let app = { image:null, origB64:null, sendB64:null, sendMt:'image/jpeg', result:null };
+ 
+function compressImage(b64, mt) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const MAX_W = 800;
+      let w = img.naturalWidth, h = img.naturalHeight;
+      if (w > MAX_W) { h = Math.round(h * MAX_W / w); w = MAX_W; }
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(img, 0, 0, w, h);
+      const compressed = cv.toDataURL('image/jpeg', 0.65);
+      const compB64 = compressed.split(',')[1];
+      const origKB = Math.round(b64.length * 0.75 / 1024);
+      const compKB = Math.round(compB64.length * 0.75 / 1024);
+      document.getElementById('compress-info').style.display = 'block';
+      document.getElementById('compress-info').textContent =
+        `Image compressed: ${origKB}KB → ${compKB}KB (${w}×${h}px) ✓`;
+      resolve({ b64: compB64, mt: 'image/jpeg' });
+    };
+    img.src = `data:${mt};base64,${b64}`;
+  });
+}
+ 
+document.getElementById('dz').addEventListener('click', () => document.getElementById('fi').click());
+document.getElementById('fi').addEventListener('change', e => e.target.files[0] && loadFile(e.target.files[0]));
+const dz = document.getElementById('dz');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
+ 
+function loadFile(file) {
+  if (!file.type.startsWith('image/')) { showErr('Please upload an image file (PNG, JPG, WebP)'); return; }
+  const r = new FileReader();
+  r.onload = e => {
+    app = { image: e.target.result, origB64: e.target.result.split(',')[1], sendB64: null, sendMt: 'image/jpeg', result: null };
+    document.getElementById('screen-upload').style.display = 'none';
+    document.getElementById('screen-analysis').style.display = 'block';
+    document.getElementById('cta-area').style.display = 'block';
+    document.getElementById('results-section').style.display = 'none';
+    document.getElementById('err-msg').style.display = 'none';
+    document.getElementById('compress-info').style.display = 'none';
+    document.getElementById('tbadge').style.display = 'none';
+    document.getElementById('cname').textContent = file.name || 'Chart';
+    document.getElementById('abtn').textContent = '⚡ Analyse';
+    drawCanvas(null);
+  };
+  r.readAsDataURL(file);
+}
+ 
+function resetApp() {
+  app = { image:null, origB64:null, sendB64:null, sendMt:'image/jpeg', result:null };
+  document.getElementById('screen-upload').style.display = 'block';
+  document.getElementById('screen-analysis').style.display = 'none';
+  document.getElementById('fi').value = '';
+  document.getElementById('abtn').disabled = false;
+  document.getElementById('abtn').textContent = '⚡ Analyse';
+  const cv = document.getElementById('chart-canvas');
+  cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
+}
+
+function drawCanvas(result) {
+  const cv = document.getElementById('chart-canvas'), ctx = cv.getContext('2d'), img = new Image();
+  img.onload = () => {
+    cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+    ctx.drawImage(img, 0, 0);
+    if (!result) return;
+    const W = cv.width, H = cv.height;
+ 
+    if (!result.tradable) {
+      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0,0,W,H);
+      const fs = Math.max(18, W/30);
+      ctx.font = `bold ${fs}px monospace`; ctx.fillStyle = '#f59e0b'; ctx.textAlign = 'center';
+      ctx.fillText('⚠  SIDEWAYS MARKET — Fibonacci Not Applicable', W/2, H/2-fs);
+      ctx.font = `${Math.max(12,W/52)}px monospace`; ctx.fillStyle = '#a1a1aa';
+      ctx.fillText('Wait for a clearly trending market before using Fibonacci', W/2, H/2+22);
+      ctx.textAlign = 'left'; return;
+    }
+ 
+    const f382 = result.fibLevels?.find(l=>l.level==='38.2%');
+    const f50  = result.fibLevels?.find(l=>l.level==='50%');
+    
+    // Grid alignment constraints to avoid overlapping with TradingView price axis scale
+    const xStart = W * 0.03;
+    const xEnd = W * 0.91;
+
+    let p0 = result.fibLevels?.find(l=>l.level==='0%');
+    let p100 = result.fibLevels?.find(l=>l.level==='100%');
+    let getExactY = (p, origY) => origY;
+    if (p0?.price != null && p100?.price != null && p0.price !== p100.price && p0?.yPercent != null && p100?.yPercent != null) {
+      getExactY = (price, origY) => {
+        if (!price) return origY;
+        const ratio = (price - p0.price) / (p100.price - p0.price);
+        const interpolatedYPercent = p0.yPercent + ratio * (p100.yPercent - p0.yPercent);
+        return (interpolatedYPercent / 100) * H;
+      };
+    }
+
+    if (f382?.yPercent!=null && f50?.yPercent!=null) {
+      const y1=getExactY(f382.price, (f382.yPercent/100)*H);
+      const y2=getExactY(f50.price, (f50.yPercent/100)*H);
+      const topY = Math.min(y1, y2);
+      const bottomY = Math.max(y1, y2);
+      ctx.fillStyle='rgba(16,185,129,0.11)'; ctx.fillRect(xStart,topY,xEnd-xStart,bottomY-topY);
+      ctx.fillStyle='rgba(16,185,129,0.92)'; ctx.font=`bold ${Math.max(11,W/82)}px monospace`;
+      ctx.fillText('◀ BUY ZONE', xStart + 8, (topY+bottomY)/2+5);
+    }
+ 
+    (result.fibLevels||[]).forEach(lv => {
+      if (lv.yPercent==null) return;
+      const y=getExactY(lv.price, (lv.yPercent/100)*H);
+      const c=FC[lv.level]||'#888';
+      const isG=lv.level==='61.8%', isE=lv.level==='0%'||lv.level==='100%', isB=lv.level==='38.2%'||lv.level==='50%';
+      
+      ctx.beginPath(); ctx.moveTo(xStart,y); ctx.lineTo(xEnd,y);
+      ctx.strokeStyle=c; ctx.lineWidth=isG?2.8:isB?2.2:1.5;
+      ctx.setLineDash(isE?[]:isG?[]:[9,4]); ctx.globalAlpha=isE?.4:.88;
+      ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1;
+      
+      const fs=Math.max(10,W/95), lbl=`${lv.level}  ₹${fmt(lv.price)}`;
+      ctx.font=`${isG?'bold ':''}${fs}px monospace`;
+      const tw=ctx.measureText(lbl).width;
+      
+      // Offset background card to be completely clear of scale boundaries
+      const rectX = xEnd - tw - 12;
+      ctx.fillStyle=c+'25'; ctx.fillRect(rectX, y-fs-3, tw+10, fs+8);
+      ctx.fillStyle=c; ctx.textAlign='left'; ctx.fillText(lbl, rectX + 5, y-2);
+    });
+ 
+    (result.supportResistance||[]).slice(0,5).forEach(sr => {
+      if (sr.yPercent==null) return;
+      const y=getExactY(sr.price, (sr.yPercent/100)*H);
+      const c=sr.type==='RESISTANCE'?'#ef4444':'#3b82f6';
+      
+      ctx.beginPath(); ctx.moveTo(xStart,y); ctx.lineTo(xEnd,y);
+      ctx.strokeStyle=c; ctx.lineWidth=sr.strength==='STRONG'?2.2:1.3;
+      ctx.setLineDash([14,6]); ctx.globalAlpha=.62; ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1;
+      
+      ctx.font=`${Math.max(9,W/105)}px monospace`; ctx.fillStyle=c;
+      ctx.fillText(`${sr.timeframe} ${sr.type==='RESISTANCE'?'R':'S'}  ₹${fmt(sr.price)}`, xStart + 8, y-3);
+    });
+ 
+    ctx.globalAlpha=.1; ctx.font=`bold ${Math.max(13,W/56)}px monospace`;
+    ctx.fillStyle='#f59e0b'; ctx.textAlign='right';
+    ctx.fillText('φ FIBTRACER', W-10, H-12); ctx.globalAlpha=1; ctx.textAlign='left';
+  };
+  img.src = app.image;
+}
+ 
+async function analyzeChart() {
+  if (!app.origB64) return;
+ 
+  const btn = document.getElementById('abtn'), ov = document.getElementById('ldo');
+  const ldlbl = document.getElementById('ld-lbl');
+  btn.disabled = true; btn.textContent = '⟳ Analysing...';
+  ov.style.display = 'flex'; ldlbl.textContent = 'ANALYSING CHART';
+  document.getElementById('err-msg').style.display = 'none';
+  document.getElementById('cta-area').style.display = 'none';
+  document.getElementById('results-section').style.display = 'none';
+ 
+  try {
+    const { b64, mt } = await compressImage(app.origB64, app.sendMt);
+    app.sendB64 = b64; app.sendMt = mt;
+ 
+    const res = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${getToken()}`
+      },
+      body: JSON.stringify({
+        b64: b64,
+        mt: mt,
+        prompt: PROMPT
+      })
+    });
+ 
+    const data = await res.json();
+ 
+    if (!res.ok) {
+      const errMsg = data.error || `HTTP ${res.status}`;
+      throw new Error(errMsg);
+    }
+ 
+    const raw = data.text || '';
+    if (!raw) throw new Error('API returned an empty analysis layout. Please try re-submitting.');
+ 
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error('Could not parse layout markers. Try uploading a cleaner visual snippet.');
+ 
+    app.result = JSON.parse(match[0]);
+    
+    // Recalculate Fibonacci levels and trade setup parameter logic to be 100% mathematically consistent
+    recalculateFibonacciAndSetup(app.result);
+    
+    drawCanvas(app.result);
+    renderResults(app.result);
+ 
+  } catch (err) {
+    let msg = err.message;
+    if (msg.includes('429') || msg.includes('limit') || msg.includes('Quota') || msg.includes('429 Too Many Requests')) {
+      msg = 'Rate limit encountered. Please wait 30 seconds and click "⚡ START FIBONACCI ANALYSIS" again.';
+    } else if (msg.includes('503') || msg.includes('high demand') || msg.includes('UNAVAILABLE')) {
+      msg = 'The AI model is currently experiencing high demand. Please wait a moment and try again.';
+    } else if (msg.includes('Failed to fetch') || msg.includes('NetworkError') || msg.includes('fetch')) {
+      msg = 'Network connection timed out. Verify internet connection or try a different web browser window.';
+    }
+    showErr(msg);
+    document.getElementById('cta-area').style.display = 'block';
+  } finally {
+    ov.style.display = 'none'; btn.disabled = false; btn.textContent = '⟳ Re-Analyse';
+  }
+}
+
+function getTimeUnit(tf) {
+  if (!tf) return "bars";
+  const t = tf.toUpperCase();
+  if (t === '1D' || t.includes('DAY')) return "trading days";
+  if (t === '1W' || t.includes('WEEK')) return "weeks";
+  if (t.includes('M') && !t.includes('MIN')) return "months";
+  if (t.includes('H') || t.includes('HR')) return "hours";
+  if (t.includes('MIN') || t === '15M' || t === '5M' || t === '1M') return "candles";
+  return "bars";
+}
+
+function recalculateFibonacciAndSetup(r) {
+  if (!r || !r.tradable || !r.swingPoints || !r.swingPoints.A || !r.swingPoints.B) return;
+
+  const pA = Number(r.swingPoints.A.price);
+  const pB = Number(r.swingPoints.B.price);
+  
+  if (r.priceAxisRef && r.priceAxisRef.top && r.priceAxisRef.bottom) {
+    const ptTop = r.priceAxisRef.top;
+    const ptBot = r.priceAxisRef.bottom;
+    const diffP = ptBot.price - ptTop.price;
+    if (diffP !== 0) {
+      const getCenter = (box) => ((box[0] + box[2]) / 2) / 10;
+      const topY = ptTop.yBox ? getCenter(ptTop.yBox) : ptTop.yPercent;
+      const botY = ptBot.yBox ? getCenter(ptBot.yBox) : ptBot.yPercent;
+      
+      const diffY = botY - topY;
+      const getExactY = (price) => topY + ((price - ptTop.price) / diffP) * diffY;
+      
+      r.swingPoints.A.yPercent = getExactY(pA);
+      r.swingPoints.B.yPercent = getExactY(pB);
+      
+      if (r.supportResistance) {
+        r.supportResistance.forEach(sr => {
+           sr.yPercent = getExactY(sr.price);
+        });
+      }
+    }
+  }
+
+  const yA = Number(r.swingPoints.A.yPercent);
+  const yB = Number(r.swingPoints.B.yPercent);
+  const trend = r.trend;
+
+  if (isNaN(pA) || isNaN(pB) || isNaN(yA) || isNaN(yB)) return;
+
+  const currentPrice = Number(r.stockInfo?.currentPrice || pB);
+
+  const ratios = [
+    { level: '0%', r: 0 },
+    { level: '23.6%', r: 0.236 },
+    { level: '38.2%', r: 0.382 },
+    { level: '50%', r: 0.5 },
+    { level: '61.8%', r: 0.618 },
+    { level: '78.6%', r: 0.786 },
+    { level: '100%', r: 1 }
+  ];
+
+  r.fibLevels = ratios.map(item => {
+    let price, yPercent;
+    if (trend === 'UPTREND') {
+      // Uptrend: Swing Point A is Low (100%), Swing Point B is High (0%)
+      price = pB - (pB - pA) * item.r;
+      yPercent = yB + (yA - yB) * item.r;
+    } else {
+      // Downtrend: Swing Point A is High (100%), Swing Point B is Low (0%)
+      price = pB + (pA - pB) * item.r;
+      yPercent = yB - (yB - yA) * item.r;
+    }
+    return {
+      level: item.level,
+      price: Math.round(price * 100) / 100,
+      yPercent: Math.round(yPercent * 100) / 100
+    };
+  });
+
+  const f0 = r.fibLevels.find(l => l.level === '0%');
+  const f382 = r.fibLevels.find(l => l.level === '38.2%');
+  const f50 = r.fibLevels.find(l => l.level === '50%');
+  const f618 = r.fibLevels.find(l => l.level === '61.8%');
+  const f100 = r.fibLevels.find(l => l.level === '100%');
+
+  if (f0 && f382 && f50 && f618 && f100) {
+    r.tradeSetup = r.tradeSetup || {};
+    
+    const unit = getTimeUnit(r.stockInfo?.timeframe);
+    const bars = r.swingDurationBars || 20;
+
+    const origTargets = r.tradeSetup.targets || [];
+    const origT1 = origTargets[0] || {};
+    const origT2 = origTargets[1] || {};
+
+    const t1Period = origT1.expectedTimePeriod || origT1.timeframe || `Est. ${Math.max(3, Math.round(bars * 0.618))} ${unit}`;
+    const t2Period = origT2.expectedTimePeriod || origT2.timeframe || `Est. ${Math.max(5, Math.round(bars * 1.272))} ${unit}`;
+
+    if (trend === 'UPTREND') {
+      r.tradeSetup.buyZone = {
+        from: f50.price,
+        to: f382.price,
+        confidence: r.tradeSetup.buyZone?.confidence || "HIGH",
+        reason: r.tradeSetup.buyZone?.reason || `Strong pullback support confluence zone between 38.2% (₹${fmt(f382.price)}) and 50% (₹${fmt(f50.price)}) retracement levels.`
+      };
+
+      const slPrice = Math.round((f618.price * 0.985) * 100) / 100;
+      r.tradeSetup.stopLoss = {
+        price: slPrice,
+        reason: r.tradeSetup.stopLoss?.reason || `Placed strictly below the 61.8% golden ratio level (₹${fmt(f618.price)}) to manage trend invalidation.`
+      };
+
+      const t1 = f0.price;
+      const t2 = Math.round((f0.price + (f0.price - f100.price) * 0.272) * 100) / 100;
+
+      const g1 = currentPrice > 0 ? `+${Math.round(((t1 - currentPrice) / currentPrice) * 100)}%` : '+0%';
+      const g2 = currentPrice > 0 ? `+${Math.round(((t2 - currentPrice) / currentPrice) * 100)}%` : '+0%';
+
+      r.tradeSetup.targets = [
+        { label: "Target 1 (Previous Swing High / 0%)", price: t1, gain: g1, expectedTimePeriod: t1Period },
+        { label: "Target 2 (127.2% Fibonacci Extension)", price: t2, gain: g2, expectedTimePeriod: t2Period }
+      ];
+
+      r.tradeSetup.holdUntil = {
+        price: f50.price,
+        condition: `Hold position while price action remains supported above the 50% retracement level at ₹${fmt(f50.price)}.`
+      };
+
+    } else if (trend === 'DOWNTREND') {
+      r.tradeSetup.buyZone = {
+        from: f382.price,
+        to: f50.price,
+        confidence: r.tradeSetup.buyZone?.confidence || "MEDIUM",
+        reason: r.tradeSetup.buyZone?.reason || `Rebound correction zone between 38.2% (₹${fmt(f382.price)}) and 50% (₹${fmt(f50.price)}) retracement levels. Watch for bearish rejection.`
+      };
+
+      const slPrice = Math.round((f618.price * 1.015) * 100) / 100;
+      r.tradeSetup.stopLoss = {
+        price: slPrice,
+        reason: r.tradeSetup.stopLoss?.reason || `Placed safely above the key 61.8% Golden Ratio retracement level (₹${fmt(f618.price)}) to verify breakdown validation.`
+      };
+
+      const t1 = f0.price;
+      const g1 = currentPrice > 0 ? `${Math.round(((t1 - currentPrice) / currentPrice) * 100)}%` : '0%';
+
+      r.tradeSetup.targets = [
+        { label: "Target 1 (Previous Swing Low / 0%)", price: t1, gain: g1, expectedTimePeriod: t1Period }
+      ];
+
+      r.tradeSetup.holdUntil = {
+        price: f50.price,
+        condition: `Maintain outlook as long as price action is structurally capped below the 50% retracement level at ₹${fmt(f50.price)}.`
+      };
+    }
+  }
+}
+ 
+function renderResults(r) {
+  const rec = r.analysis?.recommendation;
+  const RS = {
+    BUY:  {bg:'rgba(5,150,105,0.1)', br:'rgba(5,150,105,0.3)', c: 'var(--green)', e:'📈 BUY'},
+    WAIT: {bg:'rgba(217,119,6,0.1)', br:'rgba(217,119,6,0.3)', c: 'var(--gold)', e:'⏳ WAIT'},
+    AVOID:{bg:'rgba(220,38,38,0.1)',  br:'rgba(220,38,38,0.3)',  c: 'var(--red)', e:'🚫 AVOID'}
+  };
+  const rs = RS[rec] || RS.WAIT;
+  const rc = document.getElementById('rec-card');
+  rc.style.background = rs.bg; rc.style.borderColor = rs.br;
+  const rv = document.getElementById('rec-val');
+  rv.style.color = rs.c; rv.textContent = rs.e;
+  document.getElementById('cur-price').textContent = `₹${fmt(r.stockInfo?.currentPrice)}`;
+  document.getElementById('stf').textContent = (r.stockInfo?.name||'') + (r.stockInfo?.timeframe?' · '+r.stockInfo.timeframe:'');
+ 
+  const badge = document.getElementById('tbadge');
+  badge.style.display = 'inline-block';
+  badge.className = 'tbadge '+(r.trend==='UPTREND'?'tup':r.trend==='DOWNTREND'?'tdn':'tsd');
+  badge.textContent = (r.trend==='UPTREND'?'▲ ':r.trend==='DOWNTREND'?'▼ ':'→ ')+(r.trend||'');
+  document.getElementById('cname').textContent = r.stockInfo?.name || 'Chart';
+ 
+  const ts = r.tradeSetup;
+  document.getElementById('tab-setup').innerHTML = ts ? `
+    <div class="sc" style="background:rgba(5,150,105,0.05);border-color:rgba(5,150,105,0.25)">
+      <div class="sl" style="color:var(--green)">📍 BUY ZONE</div>
+      <div class="pr"><span class="pp">Entry From</span><span class="pval" style="color:var(--green)">₹${fmt(ts.buyZone?.from)}</span></div>
+      <div class="pr"><span class="pp">Entry To</span><span class="pval" style="color:var(--green)">₹${fmt(ts.buyZone?.to)}</span></div>
+      <div class="pn" style="background:rgba(5,150,105,0.05);color:var(--text)">${ts.buyZone?.reason||''}</div>
+      ${ts.buyZone?.confidence?`<div style="text-align:right"><span class="cbadge" style="background:${ts.buyZone.confidence==='HIGH'?'rgba(5,150,105,0.15)':'rgba(217,119,6,0.15)'};color:${ts.buyZone.confidence==='HIGH'?'var(--green)':'var(--gold)'}">${ts.buyZone.confidence} CONFIDENCE</span></div>`:''}
+    </div>
+    <div class="sc" style="background:rgba(220,38,38,0.04);border-color:rgba(220,38,38,0.25)">
+      <div class="sl" style="color:var(--red)">⛔ STOP LOSS</div>
+      <div class="pr"><span class="pp">SL Price</span><span class="pval" style="color:var(--red);font-size:18px">₹${fmt(ts.stopLoss?.price)}</span></div>
+      <div class="pn" style="background:rgba(220,38,38,0.03);color:var(--text)">${ts.stopLoss?.reason||''}</div>
+    </div>
+    <div style="margin-bottom:10px">
+      <div style="font-size:9px;color:var(--blue);letter-spacing:2px;font-weight:700;margin-bottom:9px">🎯 PROFIT TARGETS</div>
+      ${(ts.targets||[]).map(t=>`
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 13px;margin-bottom:6px;background:rgba(37,99,235,0.05);border:1px solid rgba(37,99,235,0.2);border-radius:var(--radius)">
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <span style="font-size:11px;color:var(--text2)">${t.label}</span>
+            ${t.expectedTimePeriod ? `<span style="font-size:10px;color:var(--text3);display:flex;align-items:center;gap:4px"><span style="color:var(--blue)">⏱</span> ${t.expectedTimePeriod}</span>` : ''}
+          </div>
+          <div style="text-align:right">
+            <div><span style="color:var(--blue);font-weight:700;font-size:14px">₹${fmt(t.price)}</span></div>
+            <div style="color:var(--green);font-size:11px;margin-top:2px">${t.gain}</div>
+          </div>
+        </div>`).join('')}
+    </div>
+    ${ts.holdUntil?`
+    <div class="sc" style="background:rgba(217,119,6,0.04);border-color:rgba(234,179,8,0.4)">
+      <div class="sl" style="color:var(--gold-dark)">⏱ HOLD UNTIL</div>
+      <div class="pr"><span class="pp">Price Level</span><span class="pval" style="color:var(--gold-dark)">₹${fmt(ts.holdUntil.price)}</span></div>
+      <div class="pn" style="background:rgba(217,119,6,0.03);color:var(--text)">${ts.holdUntil.condition}</div>
+    </div>` : ''}
+  ` : '<div style="color:var(--text3);text-align:center;padding:24px;font-size:12px">No trade setup available.</div>';
+ 
+  document.getElementById('tab-fib').innerHTML = `
+    <div class="swing-info">
+      <span style="color:var(--green);font-weight:700">A</span>: ${r.swingPoints?.A?.label||'—'} &nbsp;@&nbsp; <strong>₹${fmt(r.swingPoints?.A?.price)}</strong>
+      &nbsp;&nbsp;|&nbsp;&nbsp;
+      <span style="color:var(--gold-dark);font-weight:700">B</span>: ${r.swingPoints?.B?.label||'—'} &nbsp;@&nbsp; <strong>₹${fmt(r.swingPoints?.B?.price)}</strong>
+    </div>
+    ${(r.fibLevels||[]).map(lv=>{
+      const c=FC[lv.level]||'#888', isK=['38.2%','50%','61.8%'].includes(lv.level);
+      return `<div class="fr" style="border-left-color:${c};background:${isK?'rgba(217,119,6,0.06)':'var(--bg2)'}">
+        <div class="fb">
+          <span class="fl" style="color:${c};font-weight:${isK?'700':'400'}">${lv.level}</span>
+          ${lv.level==='61.8%'?'<span class="mb" style="background:rgba(217,119,6,0.15);color:var(--gold-dark)">★ GOLDEN</span>':''}
+          ${lv.level==='38.2%'||lv.level==='50%'?'<span class="mb" style="background:rgba(5,150,105,0.12);color:var(--green)">BUY</span>':''}
+        </div>
+        <span class="fp" style="font-weight:${isK?'700':'400'}">₹${fmt(lv.price)}</span>
+      </div>`;
+    }).join('')}`;
+ 
+  const srl = r.supportResistance||[];
+  document.getElementById('tab-sr').innerHTML = srl.length===0
+    ? '<div style="color:var(--text3);text-align:center;padding:24px;font-size:12px">No S&amp;R zones identified.</div>'
+    : srl.map(sr=>{
+        const isR=sr.type==='RESISTANCE';
+        return `<div class="src" style="background:${isR?'rgba(220,38,38,0.04)':'rgba(37,99,235,0.04)'};border-color:${isR?'rgba(220,38,38,0.2)':'rgba(37,99,235,0.2)'}">
+          <div class="srt">
+            <span class="srty" style="color:${isR?'var(--red)':'var(--blue)'}">${isR?'▲ RESISTANCE':'▼ SUPPORT'}</span>
+            <span class="srs" style="background:${sr.strength==='STRONG'?'rgba(217,119,6,0.15)':'rgba(100,116,139,0.15)'};color:${sr.strength==='STRONG'?'var(--gold-dark)':'var(--text3)'}">${sr.strength}</span>
+          </div>
+          <div class="srb"><span class="srtf">${sr.timeframe} Timeframe</span><span class="srp">₹${fmt(sr.price)}</span></div>
+        </div>`;
+      }).join('');
+ 
+  const an = r.analysis;
+  document.getElementById('tab-note').innerHTML = an ? `
+    <div class="nb" style="background:var(--bg2);border:1px solid var(--border)">
+      <div class="nbl" style="color:var(--text3)">STOCK CHARACTER</div>
+      <div class="nbt" style="color:var(--text)">${an.character}</div>
+    </div>
+    <div class="nb" style="background:rgba(217,119,6,0.05);border:1px solid rgba(234,179,8,0.3)">
+      <div class="nbl" style="color:var(--gold-dark)">CONFLUENCE ANALYSIS</div>
+      <div class="nbt" style="color:var(--text)">${an.confluence}</div>
+    </div>
+    <div class="nb" style="background:var(--bg2);border:1px solid var(--border)">
+      <div class="nbl" style="color:var(--text3)">FULL ANALYSIS SUMMARY</div>
+      <div class="nbt" style="color:var(--text2)">${an.summary}</div>
+    </div>` : '';
+ 
+  document.getElementById('results-section').style.display = 'block';
+  switchTab('setup');
+}
+ 
+function switchTab(id) {
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('act'));
+  document.querySelectorAll('.tp').forEach(p=>p.classList.remove('act'));
+  document.querySelector(`[data-tab="${id}"]`).classList.add('act');
+  document.getElementById('tab-'+id).classList.add('act');
+}
+ 
+function fmt(n) { return Number(n||0).toLocaleString('en-IN'); }
+function showErr(msg) {
+  const e = document.getElementById('err-msg');
+  e.innerHTML = '⚠ ' + msg;
+  e.style.display = 'block';
+}
+ 
+</script>
+
+<script>
+  function togglePw(id, iconEl) {
+    const el = document.getElementById(id);
+    if (el.type === 'password') {
+      el.type = 'text';
+      iconEl.textContent = '🔒';
+    } else {
+      el.type = 'password';
+      iconEl.textContent = '👁️';
+    }
+  }
+
+  // View containers
+  const viewLogin = document.getElementById('login-wrapper');
+  const viewSignup = document.getElementById('signup-wrapper');
+  const viewApp = document.getElementById('app-wrapper');
+  
+  // Login DOM
+  const loginErr = document.getElementById('login-err');
+  const loginEmail = document.getElementById('login-email');
+  const loginPass = document.getElementById('login-pass');
+  
+  // Signup DOM
+  const signupErr = document.getElementById('signup-err');
+  const signupUser = document.getElementById('signup-user');
+  const signupEmail = document.getElementById('signup-email');
+  const signupPass = document.getElementById('signup-pass');
+  
+  const logoutLink = document.getElementById('logout-link');
+
+  // Session management using JWT
+  function setSession(token, username) {
+    sessionStorage.setItem('fibtracer_token', token);
+    updateAuthState();
+  }
+
+  function clearSession() {
+    sessionStorage.removeItem('fibtracer_token');
+    updateAuthState();
+  }
+
+  function getToken() {
+    return sessionStorage.getItem('fibtracer_token');
+  }
+
+  async function updateAuthState() {
+    const token = getToken();
+    if (token) {
+      // Validate token and get user
+      try {
+        const res = await fetch('/api/auth/me', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          window.currentUser = data.user;
+          viewLogin.style.display = 'none';
+          viewSignup.style.display = 'none';
+          viewApp.style.display = 'block';
+          document.getElementById('screen-admin').style.display = 'none';
+          document.getElementById('screen-history').style.display = 'none';
+          document.getElementById('screen-analysis').style.display = 'none';
+          document.getElementById('screen-upload').style.display = 'block';
+          logoutLink.style.display = 'inline-block';
+          document.getElementById('history-link').style.display = 'inline-block';
+          document.getElementById('active-username').textContent = data.user.username;
+          if (data.user.email === 'anandsagaidavid@gmail.com') {
+            document.getElementById('admin-link').style.display = 'inline-block';
+          } else {
+            document.getElementById('admin-link').style.display = 'none';
+          }
+        } else {
+          clearSession();
+        }
+      } catch (e) {
+        // network error, assume logged in for now or clear session
+        console.warn('Network error checking auth state');
+      }
+    } else {
+      window.currentUser = null;
+      document.getElementById('admin-link').style.display = 'none';
+      document.getElementById('history-link').style.display = 'none';
+      document.getElementById('screen-admin').style.display = 'none';
+      document.getElementById('screen-history').style.display = 'none';
+      document.getElementById('screen-upload').style.display = 'none';
+      viewLogin.style.display = 'flex';
+      viewSignup.style.display = 'none';
+      viewApp.style.display = 'none';
+      logoutLink.style.display = 'none';
+      
+      // Clear inputs
+      loginEmail.value = '';
+      loginPass.value = '';
+      signupUser.value = '';
+      signupEmail.value = '';
+      signupPass.value = '';
+      loginErr.textContent = '';
+      signupErr.textContent = '';
+      document.getElementById('active-username').textContent = 'Ready';
+    }
+  }
+
+  // Navigation logic
+  document.getElementById('link-to-signup').addEventListener('click', () => {
+    viewLogin.style.display = 'none';
+    viewSignup.style.display = 'flex';
+    signupErr.textContent = '';
+  });
+  
+  document.getElementById('link-to-login').addEventListener('click', () => {
+    viewSignup.style.display = 'none';
+    viewLogin.style.display = 'flex';
+    loginErr.textContent = '';
+  });
+
+  // Login Handle
+  document.getElementById('btn-login').addEventListener('click', async () => {
+    const email = loginEmail.value.trim();
+    const pass = loginPass.value.trim();
+    
+    if (!email || !pass) {
+      loginErr.textContent = 'Enter email and password';
+      return;
+    }
+    
+    loginErr.textContent = 'Logging in...';
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password: pass })
+      });
+      const data = await res.json();
+      
+      if (res.ok) {
+        setSession(data.token, data.user.username);
+      } else {
+        loginErr.textContent = data.error || 'Login failed';
+      }
+    } catch (e) {
+      loginErr.textContent = 'Network error during login.';
+    }
+  });
+
+  // Signup Handle
+  document.getElementById('btn-signup').addEventListener('click', async () => {
+    const email = signupEmail.value.trim();
+    const pass = signupPass.value.trim();
+    const user = signupUser.value.trim();
+    const sq = document.getElementById('signup-sq').value.trim();
+    const sa = document.getElementById('signup-sa').value.trim();
+    
+    if (!email || !pass || !user || !sq || !sa) {
+      signupErr.textContent = 'All fields (including security question & answer) are required';
+      return;
+    }
+
+    const gmailRegex = /^[a-zA-Z0-9][a-zA-Z0-9\.]{4,28}[a-zA-Z0-9]@gmail\.com$/;
+    if (!gmailRegex.test(email.toLowerCase())) {
+      signupErr.textContent = 'Please enter a valid Gmail address (6-30 letters/numbers/periods).';
+      return;
+    }
+    
+    signupErr.textContent = 'Securing account...';
+    try {
+      const res = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password: pass, username: user, securityQuestion: sq, securityAnswer: sa })
+      });
+      const data = await res.json();
+      
+      if (res.ok) {
+        signupUser.value = '';
+        signupEmail.value = '';
+        signupPass.value = '';
+        document.getElementById('signup-sq').value = '';
+        document.getElementById('signup-sa').value = '';
+        viewSignup.style.display = 'none';
+        viewLogin.style.display = 'flex';
+        loginErr.style.color = '#10b981';
+        loginErr.textContent = 'Account created! Please login.';
+        setTimeout(() => { loginErr.style.color = '#ef4444'; loginErr.textContent = ''; }, 6000);
+      } else {
+        signupErr.textContent = data.error || 'Signup failed';
+      }
+    } catch (e) {
+      signupErr.textContent = 'Network error during signup.';
+    }
+  });
+
+  // Forgot Password Navigation & DOM
+  const viewForgot = document.getElementById('forgot-wrapper');
+  const forgotErr = document.getElementById('forgot-err');
+  
+  document.getElementById('link-to-forgot').addEventListener('click', () => {
+    viewLogin.style.display = 'none';
+    viewForgot.style.display = 'flex';
+    forgotErr.textContent = '';
+    document.getElementById('forgot-email').value = '';
+    document.getElementById('forgot-step1').style.display = 'block';
+    document.getElementById('forgot-step2').style.display = 'none';
+  });
+
+  document.getElementById('link-to-login-from-forgot').addEventListener('click', () => {
+    viewForgot.style.display = 'none';
+    viewLogin.style.display = 'flex';
+    document.getElementById('login-err').textContent = '';
+  });
+
+  // Forgot Password: Get Question
+  document.getElementById('btn-forgot-get-q').addEventListener('click', async () => {
+    const email = document.getElementById('forgot-email').value.trim();
+    if (!email) {
+      forgotErr.textContent = 'Please enter an email';
+      return;
+    }
+    forgotErr.textContent = 'Finding account...';
+    try {
+      const res = await fetch('/api/auth/forgot-password/question', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        forgotErr.textContent = '';
+        document.getElementById('forgot-step1').style.display = 'none';
+        document.getElementById('forgot-question-display').textContent = `Security Question: ${data.question}`;
+        document.getElementById('forgot-step2').style.display = 'block';
+        document.getElementById('forgot-answer').value = '';
+        document.getElementById('forgot-new-pass').value = '';
+      } else {
+        forgotErr.textContent = data.error || 'Account not found';
+      }
+    } catch (e) {
+      forgotErr.textContent = 'Network error.';
+    }
+  });
+
+  // Forgot Password: Reset
+  document.getElementById('btn-forgot-reset').addEventListener('click', async () => {
+    const email = document.getElementById('forgot-email').value.trim();
+    const answer = document.getElementById('forgot-answer').value.trim();
+    const newPassword = document.getElementById('forgot-new-pass').value.trim();
+    
+    if (!answer || !newPassword) {
+      forgotErr.textContent = 'Answer and new password are required';
+      return;
+    }
+    
+    forgotErr.textContent = 'Verifying...';
+    try {
+      const res = await fetch('/api/auth/forgot-password/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, answer, newPassword })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        forgotErr.textContent = '';
+        alert('Password has been reset successfully. Please log in.');
+        viewForgot.style.display = 'none';
+        viewLogin.style.display = 'flex';
+      } else {
+        forgotErr.textContent = data.error || 'Reset failed';
+      }
+    } catch (e) {
+      forgotErr.textContent = 'Network error during reset.';
+    }
+  });
+
+  logoutLink.addEventListener('click', (e) => {
+    e.preventDefault();
+    clearSession();
+  });
+
+  // Admin logic
+  const adminLink = document.getElementById('admin-link');
+  const screenUpload = document.getElementById('screen-upload');
+  const screenAnalysis = document.getElementById('screen-analysis');
+  const screenAdmin = document.getElementById('screen-admin');
+  const btnAdminBack = document.getElementById('btn-admin-back');
+  const adminUsersTbody = document.getElementById('admin-users-tbody');
+
+  const historyLink = document.getElementById('history-link');
+  const screenHistory = document.getElementById('screen-history');
+  const btnHistoryBack = document.getElementById('btn-history-back');
+  const btnHistoryCompare = document.getElementById('btn-history-compare');
+  const btnCancelCompare = document.getElementById('btn-cancel-compare');
+  const compareCountSpan = document.getElementById('compare-count');
+  const compareInstructions = document.getElementById('compare-instructions');
+  const screenCompare = document.getElementById('screen-compare');
+  const comparePanesContainer = document.getElementById('compare-panes-container');
+  const btnCompareBack = document.getElementById('btn-compare-back');
+  const historyList = document.getElementById('history-list');
+
+  let isComparing = false;
+  let selectedToCompare = [];
+  
+  function openCompareView() {
+    screenHistory.style.display = 'none';
+    screenCompare.style.display = 'block';
+    
+    document.getElementById('compare-pane-1').innerHTML = generateComparePaneHTML(selectedToCompare[0]);
+    document.getElementById('compare-pane-2').innerHTML = generateComparePaneHTML(selectedToCompare[1]);
+  }
+
+  function generateComparePaneHTML(item) {
+    const r = item.analysisObj;
+    if (!r) return '<div style="color:var(--text3)">Corrupted data</div>';
+
+    const rec = r.analysis?.recommendation || 'WAIT';
+    const RS = {
+      BUY:  {bg:'rgba(5,150,105,0.1)', br:'rgba(5,150,105,0.3)', c: 'var(--green)', e:'📈 BUY'},
+      WAIT: {bg:'rgba(217,119,6,0.1)', br:'rgba(217,119,6,0.3)', c: 'var(--gold)', e:'⏳ WAIT'},
+      AVOID:{bg:'rgba(220,38,38,0.1)',  br:'rgba(220,38,38,0.3)',  c: 'var(--red)', e:'🚫 AVOID'}
+    };
+    const rs = RS[rec] || RS.WAIT;
+    
+    const ts = r.tradeSetup;
+    let setupHtml = '<div style="color:var(--text3);padding:10px;font-size:12px">No trade setup available.</div>';
+    if (ts) {
+      setupHtml = `
+        <div class="sc" style="background:rgba(5,150,105,0.05);border-color:rgba(5,150,105,0.25)">
+          <div class="sl" style="color:var(--green)">📍 BUY ZONE</div>
+          <div class="pr"><span class="pp">Entry From</span><span class="pval" style="color:var(--green)">₹${fmt(ts.buyZone?.from)}</span></div>
+          <div class="pr"><span class="pp">Entry To</span><span class="pval" style="color:var(--green)">₹${fmt(ts.buyZone?.to)}</span></div>
+          <div class="pn" style="background:rgba(5,150,105,0.05);color:var(--text)">${ts.buyZone?.reason||''}</div>
+        </div>
+        <div class="sc" style="background:rgba(220,38,38,0.04);border-color:rgba(220,38,38,0.25)">
+          <div class="sl" style="color:var(--red)">⛔ STOP LOSS</div>
+          <div class="pr"><span class="pp">SL Price</span><span class="pval" style="color:var(--red);font-size:18px">₹${fmt(ts.stopLoss?.price)}</span></div>
+        </div>
+      `;
+    }
+
+    const srl = r.supportResistance||[];
+    const srHtml = srl.length===0 ? '<div style="color:var(--text3);font-size:12px">No S&amp;R zones identified.</div>' : srl.map(sr=>{
+        const isR=sr.type==='RESISTANCE';
+        return `<div class="src" style="background:${isR?'rgba(220,38,38,0.04)':'rgba(37,99,235,0.04)'};border-color:${isR?'rgba(220,38,38,0.2)':'rgba(37,99,235,0.2)'}; margin-bottom: 8px;">
+          <div class="srt">
+            <span class="srty" style="color:${isR?'var(--red)':'var(--blue)'}">${isR?'▲ RESISTANCE':'▼ SUPPORT'}</span>
+            <span class="srs" style="background:${sr.strength==='STRONG'?'rgba(217,119,6,0.15)':'rgba(100,116,139,0.15)'};color:${sr.strength==='STRONG'?'var(--gold-dark)':'var(--text3)'}">${sr.strength}</span>
+          </div>
+          <div class="srb"><span class="srtf">${sr.timeframe} Timeframe</span><span class="srp">₹${fmt(sr.price)}</span></div>
+        </div>`;
+      }).join('');
+
+    const an = r.analysis;
+    const notesHtml = an ? `
+      <div class="nb" style="background:var(--bg2);border:1px solid var(--border)">
+        <div class="nbl" style="color:var(--text3)">STOCK CHARACTER</div>
+        <div class="nbt" style="color:var(--text)">${an.character}</div>
+      </div>
+      <div class="nb" style="background:var(--bg2);border:1px solid var(--border)">
+        <div class="nbl" style="color:var(--text3)">FULL ANALYSIS SUMMARY</div>
+        <div class="nbt" style="color:var(--text2)">${an.summary}</div>
+      </div>` : '';
+
+    return `
+      <div style="font-size: 13px; color: #a1a1aa; margin-bottom: 10px;">${new Date(item.timestamp).toLocaleString()}</div>
+      <img src="${item.image}" style="width: 100%; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 20px;" />
+      
+      <div style="margin-bottom: 20px; text-align: center; background: ${rs.bg}; border: 1px solid ${rs.br}; padding: 15px; border-radius: var(--radius-lg);">
+        <div style="font-size: 12px; color: var(--text3); margin-bottom: 4px;">TARGET RECOMMENDATION</div>
+        <div style="font-size: 24px; font-weight: 700; color: ${rs.c}; padding: 8px 16px; background: rgba(0,0,0,0.2); border-radius: 20px; display: inline-block;">${rs.e}</div>
+      </div>
+
+      <div style="margin-bottom: 20px;">
+        <h3 style="color: var(--gold); border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 12px; font-size: 14px;">TRADE SETUP</h3>
+        ${setupHtml}
+      </div>
+
+      <div style="margin-bottom: 20px;">
+        <h3 style="color: var(--gold); border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 12px; font-size: 14px;">KEY S&R ZONES</h3>
+        ${srHtml}
+      </div>
+
+      <div style="margin-bottom: 20px;">
+        <h3 style="color: var(--gold); border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 12px; font-size: 14px;">ANALYSIS NOTES</h3>
+        ${notesHtml}
+      </div>
+    `;
+  }
+
+  btnHistoryCompare.addEventListener('click', () => {
+    if (!isComparing) {
+      isComparing = true;
+      selectedToCompare = [];
+      compareInstructions.style.display = 'block';
+      btnHistoryCompare.innerHTML = 'SELECT CHARTS';
+      btnHistoryCompare.style.background = 'var(--bg2)';
+      compareCountSpan.textContent = 0;
+      // Reset borders of all items
+      document.querySelectorAll('.hist-item').forEach(el => {
+        el.style.border = '1px solid var(--border)';
+      });
+    } else if (selectedToCompare.length === 2) {
+      // Launch comparison view
+      openCompareView();
+    }
+  });
+
+  btnCancelCompare.addEventListener('click', () => {
+    isComparing = false;
+    selectedToCompare = [];
+    compareInstructions.style.display = 'none';
+    btnHistoryCompare.innerHTML = '📊 COMPARE CHARTS';
+    btnHistoryCompare.style.background = '';
+    document.querySelectorAll('.hist-item').forEach(el => {
+      el.style.border = '1px solid var(--border)';
+    });
+  });
+
+  btnCompareBack.addEventListener('click', () => {
+    screenCompare.style.display = 'none';
+    screenHistory.style.display = 'block';
+  });
+
+  historyLink.addEventListener('click', async (e) => {
+    e.preventDefault();
+    isComparing = false;
+    selectedToCompare = [];
+    compareInstructions.style.display = 'none';
+    btnHistoryCompare.innerHTML = '📊 COMPARE CHARTS';
+    btnHistoryCompare.style.background = '';
+    screenCompare.style.display = 'none';
+    screenUpload.style.display = 'none';
+    screenAnalysis.style.display = 'none';
+    screenAdmin.style.display = 'none';
+    screenHistory.style.display = 'block';
+    await loadHistory();
+  });
+
+  btnHistoryBack.addEventListener('click', () => {
+    screenHistory.style.display = 'none';
+    screenUpload.style.display = 'block';
+  });
+
+  async function loadHistory() {
+    try {
+      const res = await fetch('/api/history', {
+        headers: { 'Authorization': `Bearer ${getToken()}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        historyList.innerHTML = '';
+        if (data.history.length === 0) {
+          historyList.innerHTML = '<div style="color: #cbd5e1;">No history found.</div>';
+          return;
+        }
+        data.history.forEach(item => {
+          const div = document.createElement('div');
+          div.classList.add('hist-item');
+          div.style.background = 'rgba(30,41,59,0.5)';
+          div.style.border = '1px solid var(--border)';
+          div.style.borderRadius = 'var(--radius)';
+          div.style.padding = '20px';
+          div.style.display = 'flex';
+          div.style.flexDirection = 'column';
+          div.style.gap = '15px';
+          div.style.cursor = 'pointer';
+          div.style.transition = 'border-color 0.2s';
+          div.onmouseover = () => { if(!isComparing || !selectedToCompare.find(x=>x.id===item.id)) div.style.borderColor = '#f59e0b'; };
+          div.onmouseout = () => { if(!isComparing || !selectedToCompare.find(x=>x.id===item.id)) div.style.borderColor = 'var(--border)'; };
+
+          const timeStr = new Date(item.timestamp).toLocaleString();
+          let analysisObj = null;
+          let titleStr = 'Analysis Data';
+
+          try {
+            const match = item.analysis.match(/\{[\s\S]*\}/);
+            if (match) {
+              analysisObj = JSON.parse(match[0]);
+              if (analysisObj && analysisObj.stockInfo) {
+                titleStr = `${analysisObj.stockInfo.name || 'Chart'} (${analysisObj.stockInfo.timeframe || 'Timeframe'}) - ${analysisObj.trend || 'Unknown Trend'}`;
+              }
+            }
+          } catch(err) {
+            console.error('Cannot parse history analysis', err);
+          }
+
+          div.innerHTML = `
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="color: #f59e0b; font-size: 12px; font-weight: bold;">${timeStr}</span>
+              <span style="color: #a1a1aa; font-size: 12px;">Click to view ❯</span>
+            </div>
+            <div style="display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
+              <div style="flex-shrink: 0;">
+                <img src="${item.image}" style="width: 160px; height: 100px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border);" alt="Chart Thumbnail" />
+              </div>
+              <div style="flex: 1; min-width: 200px;">
+                <h4 style="color: #fff; margin-bottom: 5px; font-size: 16px;">${titleStr}</h4>
+                <div style="font-size: 14px; color: #cbd5e1;">${analysisObj && analysisObj.tradeSetup ? `Buy Zone: ${analysisObj.tradeSetup.buyZone?.from} - ${analysisObj.tradeSetup.buyZone?.to}` : ''}</div>
+              </div>
+            </div>
+          `;
+
+          div.addEventListener('click', () => {
+             if (isComparing) {
+               const existsIdx = selectedToCompare.findIndex(x => x.id === item.id);
+               if (existsIdx > -1) {
+                 selectedToCompare.splice(existsIdx, 1);
+                 div.style.border = '1px solid #f59e0b'; // It's still hovered
+               } else {
+                 if (selectedToCompare.length < 2) {
+                   selectedToCompare.push({ ...item, analysisObj });
+                   div.style.border = '2px solid #10b981';
+                 } else {
+                   alert('You can only compare 2 charts at a time.');
+                 }
+               }
+               compareCountSpan.textContent = selectedToCompare.length;
+               if (selectedToCompare.length === 2) {
+                 btnHistoryCompare.innerHTML = '▶ VIEW COMPARISON';
+                 btnHistoryCompare.style.background = '#10b981';
+               } else {
+                 btnHistoryCompare.innerHTML = 'SELECT CHARTS';
+                 btnHistoryCompare.style.background = 'var(--bg2)';
+               }
+               return;
+             }
+
+             if (!analysisObj) {
+               alert('Analysis data is corrupted.');
+               return;
+             }
+             app.image = item.image;
+             app.result = analysisObj;
+
+             // Route to the analysis summary page
+             document.getElementById('screen-history').style.display = 'none';
+             document.getElementById('screen-upload').style.display = 'none';
+             document.getElementById('screen-analysis').style.display = 'block';
+             
+             // Ensure it shows the mapped results instead of CTA button
+             document.getElementById('cta-area').style.display = 'none';
+             document.getElementById('results-section').style.display = 'block';
+             document.getElementById('abtn').innerHTML = 'History View';
+             document.getElementById('abtn').disabled = true;
+             
+             drawCanvas(app.result);
+             renderResults(app.result);
+          });
+
+          historyList.appendChild(div);
+        });
+      }
+    } catch (e) {
+      console.error(e);
+      historyList.innerHTML = '<div style="color: #ef4444;">Failed to load history.</div>';
+    }
+  }
+
+  adminLink.addEventListener('click', async (e) => {
+    e.preventDefault();
+    screenUpload.style.display = 'none';
+    screenAnalysis.style.display = 'none';
+    screenAdmin.style.display = 'block';
+    
+    await loadAdminUsers();
+  });
+
+  btnAdminBack.addEventListener('click', () => {
+    screenAdmin.style.display = 'none';
+    screenUpload.style.display = 'block'; // go back to upload screen
+  });
+
+  async function loadAdminUsers() {
+    try {
+      const res = await fetch('/api/admin/users', {
+        headers: { 'Authorization': `Bearer ${getToken()}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        adminUsersTbody.innerHTML = '';
+        data.users.forEach(u => {
+          const tr = document.createElement('tr');
+          tr.style.borderBottom = '1px solid #334155';
+          tr.innerHTML = `
+            <td style="padding: 12px 8px;">${u.id}</td>
+            <td style="padding: 12px 8px;">${u.username}</td>
+            <td style="padding: 12px 8px;">${u.email}</td>
+            <td style="padding: 12px 8px; font-family: monospace; font-size: 10px; max-width: 150px; overflow: hidden; text-overflow: ellipsis;" title="${u.password_hash}">${u.password_hash}</td>
+            <td style="padding: 12px 8px;">
+              ${u.email !== 'anandsagaidavid@gmail.com' ? `<button onclick="deleteUser(${u.id})" style="background: #ef4444; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer;">Delete</button>` : 'Owner'}
+            </td>
+          `;
+          adminUsersTbody.appendChild(tr);
+        });
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  window.deleteUser = async function(id) {
+    try {
+      const res = await fetch(`/api/admin/users/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${getToken()}` }
+      });
+      if (res.ok) {
+        await loadAdminUsers();
+      } else {
+        console.error('Failed to delete user');
+      }
+    } catch (e) {
+      console.error('Network error', e);
+    }
+  };
+
+  // Init auth state by explicitly clearing previous session on page load
+  // to ensure users always see the login page first upon launching or reloading the app.
+  sessionStorage.removeItem('fibtracer_token');
+  updateAuthState();
+</script>
+</body>
+</html>
