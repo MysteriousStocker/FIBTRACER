@@ -1,8 +1,26 @@
+# Dependencies
 node_modules/
+
+# Production & build output
 build/
 dist/
 coverage/
-.DS_Store
-*.log
+
+# Local databases & runtime state
+database.sqlite
+database.sqlite-wal
+database.sqlite-shm
+*.sqlite
+*.sqlite3
+*.db
+
+# Environment variables (never commit secrets)
 .env*
 !.env.example
+
+# Platform & OS artifacts
+.aistudio/
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
