@@ -118,6 +118,8 @@ export default function App() {
   const swingSettingsRef = useRef<HTMLDivElement | null>(null);
   const swingConfigRef = useRef<SwingProV3Config>(swingConfig);
   swingConfigRef.current = swingConfig;
+  const candlesRef = useRef<Candle[]>(candles);
+  candlesRef.current = candles;
 
   // Validate session on mount
   useEffect(() => {
@@ -287,21 +289,33 @@ export default function App() {
         setQuote(fresh);
         setLastTickTime(new Date().toLocaleTimeString());
 
-        setCandles((prev) => {
-          if (prev.length === 0) return prev;
-          const updated = [...prev];
-          const last = { ...updated[updated.length - 1] };
-          last.close = fresh.price;
-          if (fresh.price > last.high) last.high = fresh.price;
-          if (fresh.price < last.low) last.low = fresh.price;
-          if (fresh.volume && fresh.volume > last.volume) last.volume = fresh.volume;
-          updated[updated.length - 1] = last;
-
-          const recomputed = computeAllIndicators(updated, swingConfigRef.current);
-          setIndicators(recomputed.indicators);
-          setSnapshot(recomputed.snapshot);
-          return updated;
-        });
+        const prevCandles = candlesRef.current;
+        if (prevCandles.length > 0) {
+          const lastPrev = prevCandles[prevCandles.length - 1];
+          const nextClose = fresh.price;
+          const nextHigh = Math.max(lastPrev.high, fresh.price);
+          const nextLow = Math.min(lastPrev.low, fresh.price);
+          const nextVol = fresh.volume && fresh.volume > lastPrev.volume ? fresh.volume : lastPrev.volume;
+          if (
+            nextClose !== lastPrev.close ||
+            nextHigh !== lastPrev.high ||
+            nextLow !== lastPrev.low ||
+            nextVol !== lastPrev.volume
+          ) {
+            const updated = [...prevCandles];
+            updated[updated.length - 1] = {
+              ...lastPrev,
+              close: nextClose,
+              high: nextHigh,
+              low: nextLow,
+              volume: nextVol,
+            };
+            const recomputed = computeAllIndicators(updated, swingConfigRef.current);
+            setCandles(updated);
+            setIndicators(recomputed.indicators);
+            setSnapshot(recomputed.snapshot);
+          }
+        }
       } catch {
         // Silent retry on next tick
       }

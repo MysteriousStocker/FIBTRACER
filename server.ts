@@ -61,7 +61,10 @@ const BROWSER_HEADERS = {
 
 async function fetchJsonSafe(url: string): Promise<any | null> {
   try {
-    const resp = await fetch(url, { headers: BROWSER_HEADERS });
+    const resp = await fetch(url, {
+      headers: BROWSER_HEADERS,
+      signal: AbortSignal.timeout(8000),
+    });
     const text = await resp.text();
     const trimmed = text.trim();
     if (!resp.ok || !trimmed || trimmed.startsWith("<")) {
@@ -443,31 +446,58 @@ async function invokeGeminiModel(modelName: string, contents: any, useSchema: bo
   });
 }
 
+async function invokeGeminiWithTimeout(modelName: string, contents: any, useSchema: boolean, timeoutMs: number) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      invokeGeminiModel(modelName, contents, useSchema),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          const timeoutErr: any = new Error(`Model ${modelName} timed out after ${Math.round(timeoutMs / 1000)}s`);
+          timeoutErr.isTimeout = true;
+          reject(timeoutErr);
+        }, timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 async function callGeminiWithFallback(contents: any, useSchema = false) {
   let lastError: any = null;
   const now = Date.now();
 
-  // Phase 1: Try any candidate model that is not currently in a 429 cooldown window
-  for (const modelName of GEMINI_CANDIDATE_MODELS) {
+  // Phase 1: Try any candidate model that is not currently in a cooldown window
+  for (let i = 0; i < GEMINI_CANDIDATE_MODELS.length; i++) {
+    const modelName = GEMINI_CANDIDATE_MODELS[i];
     const cooldownUntil = modelCooldownUntil.get(modelName) ?? 0;
     if (cooldownUntil > now) {
       continue;
     }
 
+    const hasFallback = i < GEMINI_CANDIDATE_MODELS.length - 1;
+    const timeoutMs = hasFallback ? 12_000 : 25_000;
+
     try {
-      const response = await invokeGeminiModel(modelName, contents, useSchema);
+      const response = await invokeGeminiWithTimeout(modelName, contents, useSchema, timeoutMs);
       return response?.text || "";
     } catch (err: any) {
       lastError = err;
       const info = parseGeminiErrorInfo(err);
+      if (err?.isTimeout) {
+        modelCooldownUntil.set(modelName, Date.now() + 60_000);
+        console.warn(`Gemini model ${modelName} timed out (cooldown 60s); trying fallback.`);
+        continue;
+      }
       if (info.is429) {
         modelCooldownUntil.set(modelName, Date.now() + info.retryAfterSeconds * 1000);
         console.warn(`Gemini model ${modelName} hit 429 rate limit (cooldown ${info.retryAfterSeconds}s); trying fallback.`);
         continue;
       }
       if (info.is503) {
-        console.warn(`Gemini model ${modelName} returned 503 UNAVAILABLE; trying fallback.`);
-        await new Promise((r) => setTimeout(r, 1500));
+        modelCooldownUntil.set(modelName, Date.now() + 60_000);
+        console.warn(`Gemini model ${modelName} returned 503 UNAVAILABLE (cooldown 60s); trying fallback.`);
         continue;
       }
       throw err;
@@ -786,7 +816,7 @@ async function startServer() {
     }
   };
 
-  const checkUser = (req: any, res: any, next: any) => {
+  const checkUser = async (req: any, res: any, next: any) => {
     try {
       const authHeader = req.headers.authorization;
       if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -794,6 +824,10 @@ async function startServer() {
       }
       const token = authHeader.split(" ")[1];
       const decoded = jsonwebtoken.verify(token, JWT_SECRET) as any;
+      const userRes = await db.execute({ sql: "SELECT id FROM users WHERE id = ?", args: [decoded.id] });
+      if (!userRes.rows[0]) {
+        return res.status(401).json({ error: "Session expired. Please sign in again." });
+      }
       req.user = decoded;
       next();
     } catch (err) {
