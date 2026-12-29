@@ -6,6 +6,7 @@ import { createClient } from "@libsql/client";
 import bcrypt from "bcryptjs";
 import jsonwebtoken from "jsonwebtoken";
 import fs from "fs";
+import crypto from "crypto";
 import YahooFinance from "yahoo-finance2";
 import {
   Candle,
@@ -15,7 +16,7 @@ import {
   DEFAULT_SWING_PRO_CONFIG,
   computeAllIndicators,
   recalculateFibonacciAndTradeSetup,
-} from "./src/utils/indicators.ts";
+} from "./src/utils/indicators";
 
 dotenv.config();
 
@@ -25,12 +26,29 @@ const YahooFinanceCtor: any =
     : (YahooFinance as any)?.default;
 const yahooFinance = new YahooFinanceCtor({ suppressNotices: ["yahooSurvey"] });
 
-// SQLite Database Setup
+// Database Setup (Turso LibSQL when configured, local SQLite file otherwise)
+const tursoUrl = process.env.TURSO_DATABASE_URL?.trim();
+const tursoAuthToken = process.env.TURSO_AUTH_TOKEN?.trim();
+const isRemoteDb = Boolean(tursoUrl);
+const isServerless = Boolean(process.env.VERCEL);
 const dbPath = process.env.NODE_ENV === "production" ? "/tmp/database.sqlite" : "database.sqlite";
-const dbUrl = "file:" + dbPath;
-let db = createClient({ url: dbUrl });
+const dbUrl = isRemoteDb ? tursoUrl! : "file:" + dbPath;
+let db = createClient(
+  isRemoteDb ? { url: dbUrl, authToken: tursoAuthToken } : { url: dbUrl }
+);
 
-const JWT_SECRET = process.env.JWT_SECRET || "fibtracer-super-secret-key-999";
+if (isServerless && !isRemoteDb) {
+  console.warn(
+    "TURSO_DATABASE_URL is not set. Using ephemeral /tmp/database.sqlite; data will not persist across serverless restarts."
+  );
+}
+
+const JWT_SECRET = process.env.JWT_SECRET?.trim() || crypto.randomBytes(32).toString("hex");
+if (isServerless && !process.env.JWT_SECRET?.trim()) {
+  console.warn(
+    "JWT_SECRET is not set. Using a generated per-instance secret; set JWT_SECRET in Vercel Environment Variables so sessions work across serverless requests."
+  );
+}
 
 let ai: GoogleGenAI | null = null;
 function getAi() {
@@ -550,7 +568,10 @@ async function ensureDatabaseReady() {
   try {
     await db.execute("SELECT * FROM sqlite_master LIMIT 1;");
   } catch (err: any) {
-    if (err.code === "SQLITE_CORRUPT" || err.code === "SQLITE_NOTADB" || (err.message && err.message.includes("malformed"))) {
+    if (
+      !isRemoteDb &&
+      (err.code === "SQLITE_CORRUPT" || err.code === "SQLITE_NOTADB" || (err.message && err.message.includes("malformed")))
+    ) {
       console.log("Database corrupt, recreating...");
       if (fs.existsSync(dbPath)) fs.unlinkSync(dbPath);
       if (fs.existsSync(dbPath + "-wal")) fs.unlinkSync(dbPath + "-wal");
@@ -653,17 +674,34 @@ function resolveServerPort(): number {
   return Number.isFinite(envPort) && envPort > 0 ? envPort : 3000;
 }
 
-async function startServer() {
+let dbReadyPromise: Promise<void> | null = null;
+function getDbReady(): Promise<void> {
+  if (!dbReadyPromise) {
+    dbReadyPromise = ensureDatabaseReady().catch((err) => {
+      dbReadyPromise = null;
+      throw err;
+    });
+  }
+  return dbReadyPromise;
+}
+
+const app = express();
+
+app.use(express.json({ limit: "25mb" }));
+
+// Ensure database tables exist before serving API requests (important for serverless cold starts)
+app.use("/api", async (req, res, next) => {
+  if (req.path === "/documentation/download") {
+    return next();
+  }
   try {
-    await ensureDatabaseReady();
+    await getDbReady();
+    next();
   } catch (err) {
     console.error("Failed to initialize database tables:", err);
+    res.status(503).json({ error: "Database temporarily unavailable. Please try again." });
   }
-
-  const app = express();
-  const PORT = resolveServerPort();
-
-  app.use(express.json({ limit: "25mb" }));
+});
 
   // --- Auth Endpoints ---
 
@@ -1523,6 +1561,17 @@ STRICT RULES:
     next(err);
   });
 
+export default app;
+
+async function startLocalServer() {
+  try {
+    await getDbReady();
+  } catch (err) {
+    console.error("Failed to initialize database tables:", err);
+  }
+
+  const PORT = resolveServerPort();
+
   // Vite middleware for development
   if (process.env.NODE_ENV !== "production") {
     const { createServer: createViteServer } = await import("vite");
@@ -1550,4 +1599,6 @@ STRICT RULES:
   });
 }
 
-startServer();
+if (!isServerless) {
+  startLocalServer();
+}
