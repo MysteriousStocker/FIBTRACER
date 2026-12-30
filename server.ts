@@ -8,15 +8,17 @@ import fs from "fs";
 import crypto from "crypto";
 import YahooFinance from "yahoo-finance2";
 import {
-  Candle,
-  Timeframe,
-  SwingProV3Config,
   DEFAULT_SWING_PRO_CONFIG,
   computeAllIndicators,
   recalculateFibonacciAndTradeSetup,
 } from "./src/utils/indicators.js";
 
-import type { AnalysisResult } from "./src/utils/indicators.js";
+import type {
+  Candle,
+  Timeframe,
+  AnalysisResult,
+  SwingProV3Config,
+} from "./src/utils/indicators.js";
 
 const YahooFinanceCtor: any =
   typeof YahooFinance === "function"
