@@ -11,15 +11,13 @@ import YahooFinance from "yahoo-finance2";
 import {
   Candle,
   Timeframe,
-  AnalysisResult,
   SwingProV3Config,
   DEFAULT_SWING_PRO_CONFIG,
   computeAllIndicators,
   recalculateFibonacciAndTradeSetup,
- } from "./src/utils/indicators.js";
-import type { AnalysisResult } from "./src/utils/indicators.js";
+} from "./src/utils/indicators.js";
 
-dotenv.config();
+import type { AnalysisResult } from "./src/utils/indicators.js";
 
 const YahooFinanceCtor: any =
   typeof YahooFinance === "function"
