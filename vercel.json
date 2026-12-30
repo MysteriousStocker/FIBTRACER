@@ -4,7 +4,7 @@
   "outputDirectory": "dist",
   "functions": {
     "api/index.ts": {
-      "includeFiles": "{documentation.md,public/documentation.pdf,public/documentation.html}"
+      "includeFiles": "{server.ts,documentation.md,public/documentation.pdf,public/documentation.html}"
     }
   },
   "rewrites": [
