@@ -1,7 +1,6 @@
 import express from "express";
 import path from "path";
 import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
-import dotenv from "dotenv";
 import { createClient } from "@libsql/client";
 import bcrypt from "bcryptjs";
 import jsonwebtoken from "jsonwebtoken";
