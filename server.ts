@@ -16,7 +16,7 @@ import {
   DEFAULT_SWING_PRO_CONFIG,
   computeAllIndicators,
   recalculateFibonacciAndTradeSetup,
-} from "./src/utils/indicators";
+ } from "./src/utils/indicators.js";
 
 dotenv.config();
 
