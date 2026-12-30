@@ -17,6 +17,7 @@ import {
   computeAllIndicators,
   recalculateFibonacciAndTradeSetup,
  } from "./src/utils/indicators.js";
+import type { AnalysisResult } from "./src/utils/indicators.js";
 
 dotenv.config();
 
